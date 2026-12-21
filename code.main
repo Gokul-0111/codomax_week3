@@ -1,0 +1,62 @@
+import pandas as pd
+import re
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score
+
+data = {
+    "review": [
+        "Great product, totally worth the money!",
+        "Worst purchase ever, broke after one day.",
+        "Amazing sound quality and very comfortable.",
+        "Terrible battery life, do not buy this.",
+        "Fast delivery and the packaging was really good.",
+        "Stopped working in a week. Very disappointed.",
+        "Love it! Works exactly as described.",
+        "Poor build quality, feels super cheap.",
+        "Best phone case I have used so far.",
+        "Complete waste of money, returning it today.",
+        "Very useful and easy to set up.",
+        "Not good at all, misleading pictures."
+    ],
+    "label": [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+}
+
+df = pd.DataFrame(data)
+df.to_csv("amazon_reviews.csv", index=False)
+
+def clean_text(text):
+    text = text.lower()
+    text = re.sub(r"[^a-z\s]", "", text)
+    return text
+
+df["clean_review"] = df["review"].apply(clean_text)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    df["clean_review"], df["label"], test_size=0.25, random_state=42
+)
+
+vec = TfidfVectorizer()
+X_train_vec = vec.fit_transform(X_train)
+X_test_vec = vec.transform(X_test)
+
+model = LogisticRegression()
+model.fit(X_train_vec, y_train)
+
+preds = model.predict(X_test_vec)
+print("Accuracy:", round(accuracy_score(y_test, preds), 2))
+print("F1 Score:", round(f1_score(y_test, preds), 2))
+
+new_reviews = [
+    "This laptop is super fast and awesome",
+    "Very bad quality, arrived damaged"
+]
+new_clean = [clean_text(r) for r in new_reviews]
+new_vec = vec.transform(new_clean)
+results = model.predict(new_vec)
+
+print("\nPredictions on new reviews:")
+for r, res in zip(new_reviews, results):
+    sentiment = "Positive" if res == 1 else "Negative"
+    print(f"'{r}' -> {sentiment}")
